@@ -1,41 +1,43 @@
 import sounddevice as sd
+from scipy.io.wavfile import write
+import numpy as np
 import os
 import time
-import numpy as np
-from scipy.io.wavfile import write
 
-
-recorded_chunks=[]
-frequency=44100
+recorded_frames=[]
+fs=44100
 timer_start=time.time()
-
-stream=sd.InputStream(samplerate=frequency,channels=2)
+stream=sd.InputStream(samplerate=fs,channels=2)
 stream.start()
 
 try:
     while True:
+
         data,overflow=stream.read(1024)
-        recorded_chunks.append(data)
         elapsed_time=int(time.time()-timer_start)
         minutes=elapsed_time//60
         seconds=elapsed_time%60
-        print(f'Recording {minutes:02d}:{seconds:02d}',end='\r')
+        print(f"Recording... {minutes:02d}:{seconds:02d}",end="\r")
+        recorded_frames.append(data)
+
 
 except KeyboardInterrupt:
     pass
-
-
 stream.stop()
 stream.close()
+
+audio=np.concatenate(recorded_frames)
 serial=1
 
-filename=f'recording_{serial}.wav'
-
+filename=f"recording_{serial}.wav"
 while os.path.exists(filename):
     serial+=1
-    filename=f'recording_{serial}.wav'
+    filename=f"recording_{serial}.wav"
 
-print(f'Recording comleted succesfully.File saved as {filename}')    
+
+write(filename,fs,audio)  
+print(f"\nRecording saved as {filename}")  
+
     
 
 
